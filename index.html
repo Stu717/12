@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>课文 · 段落解读</title>
+<style>
+  :root{
+    --bg:#f6f7f9;--text:#1f2328;--muted:#6b7280;--line:#e3e6ea;--accent:#2563eb;
+    --zh-bg:#f0f7ff;--zh-border:#93c5fd;
+    --para-bg:#fffbeb;--para-border:#f0b429;
+    --sum-bg:#f5f0ff;--sum-border:#a78bfa;
+    --key-bg:#f0fdf4;--key-border:#4ade80;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);line-height:1.75;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  header{position:sticky;top:0;z-index:10;padding:10px 16px;
+    background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .toolbar{max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .lessons{display:flex;flex-wrap:wrap;gap:4px}
+  .lessons button{width:32px;height:30px;border:1px solid var(--line);background:#fff;
+    border-radius:6px;cursor:pointer;font-size:13px;color:var(--text)}
+  .lessons button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .spacer{flex:1}
+  .btn{height:30px;padding:0 10px;border:1px solid var(--line);background:#fff;
+    border-radius:6px;cursor:pointer;font-size:13px;color:var(--text)}
+  .btn:hover{border-color:#c7ccd3}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn.active{background:#dbeafe;border-color:#60a5fa;color:#1e40af}
+  main{max-width:980px;margin:0 auto;padding:24px 16px 80px}
+  .lesson-title{font-size:24px;font-weight:700;margin:0 0 4px}
+  .lesson-sub{color:var(--muted);font-size:13px;margin:0 0 22px}
+  .en-block{margin:0 0 4px;font-size:16px}
+  .para-num{display:inline-block;min-width:22px;color:var(--muted);font-size:12px;font-weight:600;margin-right:6px}
+  .zh-block{background:var(--zh-bg);border-left:3px solid var(--zh-border);
+    padding:8px 36px 8px 12px;margin:0 0 12px;border-radius:0 6px 6px 0;font-size:15px;color:#1e3a5f;position:relative}
+  .card{border-left:3px solid var(--line);border-radius:0 6px 6px 0;padding:10px 12px;
+    margin:0 0 16px;font-size:14px;position:relative;background:#fff}
+  .card.para-note{background:var(--para-bg);border-left-color:var(--para-border);color:#4a3a1a}
+  .card.summary{background:var(--sum-bg);border-left-color:var(--sum-border);color:#3b2d6b}
+  .card-header{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+  .card-label{font-size:11px;font-weight:700;letter-spacing:.05em;margin-right:auto;opacity:.8}
+  .eye-btn{width:26px;height:26px;border:1px solid var(--line);background:#fff;
+    border-radius:50%;cursor:pointer;font-size:12px;line-height:1;display:inline-flex;
+    align-items:center;justify-content:center;padding:0;flex-shrink:0}
+  .eye-btn.fixed{background:#e0e7ff;border-color:#a5b4fc}
+  .zh-block .eye-btn{position:absolute;top:6px;right:6px;width:22px;height:22px;font-size:11px}
+  .field-row{display:flex;gap:6px;margin:3px 0;font-size:13.5px}
+  .field-name{color:#92400e;font-weight:600;flex-shrink:0}
+  .field-value{color:#1f2328;white-space:pre-wrap;word-break:break-word}
+  .field-row.dim .field-name{color:#9ca3af}
+  .field-row.dim .field-value{color:#6b7280;font-size:12.5px}
+  .field-row.skel .field-value{font-weight:600}
+  .section-title{font-size:18px;font-weight:700;margin:36px 0 14px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+  .sub-title{font-size:15px;font-weight:700;margin:14px 0 8px;color:#166534}
+  .key-item{background:var(--key-bg);border-left:3px solid var(--key-border);
+    padding:8px 12px;margin:0 0 8px;border-radius:0 6px 6px 0;font-size:14px;
+    display:flex;gap:8px;align-items:flex-start}
+  .key-item .content{flex:1;white-space:pre-wrap}
+  .keyword-cloud{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  .keyword-chip{background:#dcfce7;border:1px solid #86efac;color:#14532d;
+    padding:3px 10px;border-radius:999px;font-size:13px;display:flex;align-items:center;gap:6px}
+  .keyword-chip .eye-btn{width:18px;height:18px;font-size:10px;border-color:#86efac}
+  .hidden{display:none !important}
+  .empty{color:var(--muted);text-align:center;padding:60px 0}
+  .editor{display:flex;flex-direction:column;gap:12px}
+  .editor label{font-size:13px;font-weight:600;color:var(--muted)}
+  .editor input,.editor textarea{width:100%;border:1px solid var(--line);border-radius:8px;
+    padding:10px 12px;font-size:14px;font-family:inherit;line-height:1.7;background:#fff;color:var(--text)}
+  .editor textarea{resize:vertical;min-height:200px}
+  .editor .row{display:flex;gap:8px}
+  .editor .row > div{flex:1;display:flex;flex-direction:column;gap:4px}
+  .hint{font-size:12px;color:var(--muted)}
+  .status{font-size:12px;padding:6px 10px;border-radius:6px;background:#f3f4f6;color:var(--muted)}
+  .status.warn{background:#fef2f2;color:#b91c1c}
+  @media print{header{display:none}body{background:#fff}.eye-btn{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="toolbar">
+    <div class="lessons" id="lessonNav"></div>
+    <div class="spacer"></div>
+    <button class="btn" id="hideNotes">隐藏解读</button>
+    <button class="btn" id="hideAll">隐藏全部</button>
+    <button class="btn primary" id="editBtn">编辑内容</button>
+    <button class="btn" id="exportBtn">导出</button>
+    <button class="btn" id="importBtn">导入</button>
+    <input type="file" id="importFile" accept="application/json" hidden>
+  </div>
+</header>
+<main id="app"></main>
+<script>
+const app = document.getElementById('app');
+const nav = document.getElementById('lessonNav');
+const hideNotesBtn = document.getElementById('hideNotes');
+const hideAllBtn = document.getElementById('hideAll');
+const editBtn = document.getElementById('editBtn');
+const KEY = 'textbook-reader-v3';
+const LESSON_COUNT = 12;
+
+// ========== 工具 ==========
+function splitParas(text){
+  return String(text || '').replace(/\r\n/g, '\n').split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+}
+function isChineseText(s){
+  const zh = (s.match(/[\u4e00-\u9fa5]/g) || []).length;
+  const en = (s.match(/[a-zA-Z]/g) || []).length;
+  return zh > 0 && zh >= en;
+}
+
+// ========== 文档1 解析：英文段 + 中文段配对 ==========
+function parseDoc1(raw){
+  const blocks = splitParas(raw);
+  const paragraphs = [];
+  let pendingEn = '';
+  for (const block of blocks){
+    if (isChineseText(block)){
+      if (pendingEn){
+        paragraphs.push({ en: pendingEn, zh: block, zhBlocked: true });
+        pendingEn = '';
+      } else {
+        paragraphs.push({ en: '', zh: block, zhBlocked: true });
+      }
+    } else {
+      if (pendingEn) paragraphs.push({ en: pendingEn, zh: '', zhBlocked: true });
+      pendingEn = block;
+    }
+  }
+  if (pendingEn) paragraphs.push({ en: pendingEn, zh: '', zhBlocked: true });
+  return paragraphs;
+}
+
+// ========== 文档2 解析：结构化标签 ==========
+function mapFieldName(name){
+  if (/段落功能/.test(name)) return 'function';
+  if (/中文主旨/.test(name)) return 'mainIdea';
+  if (/必背关键词/.test(name)) return 'keyWords';
+  if (/必删内容/.test(name)) return 'skipContent';
+  if (/英文骨架句/.test(name)) return 'skeleton';
+  if (/扩写提示/.test(name)) return 'expandHint';
+  return null;
+}
+
+function parseDoc2(raw){
+  const lines = String(raw || '').replace(/\r\n/g, '\n').split('\n');
+  const result = { title:'', subtitle:'', notes:[], keySentences:[], keyWords:[] };
+  let phase = 'header';
+  let cur = null;
+  let keySub = '';
+
+  const flush = () => {
+    if (!cur) return;
+    if (cur.type === 'title-summary'){
+      cur.rawLines.forEach(line => {
+        const m = line.trim().match(/^[-•]\s*([^：:]+)[：:]\s*(.*)$/);
+        if (!m) return;
+        const k = m[1].trim(), v = m[2].trim();
+        if (/小标题名称/.test(k)) cur.titleName = v;
+        else if (/覆盖段号/.test(k)){
+          const rm = v.match(/(\d+)(?:\s*[-—~到]\s*(\d+))?/);
+          if (rm){
+            const start = parseInt(rm[1],10) - 1;
+            const end = rm[2] ? parseInt(rm[2],10) - 1 : start;
+            cur.coveredParas = [];
+            for (let j=start; j<=end; j++) cur.coveredParas.push(j);
+          }
+        }
+        else if (/英文完整背诵版/.test(k)) cur.fullText = v;
+      });
+      delete cur.rawLines;
+    }
+    result.notes.push(cur);
+    cur = null;
+  };
+
+  for (const line of lines){
+    const t = line.trim();
+    if (!t) continue;
+
+    if (phase === 'header'){
+      if (!result.title){ result.title = t; continue; }
+      if (!result.subtitle && t.startsWith('——')){ result.subtitle = t; continue; }
+      if (/^[一二三]、/.test(t)){
+        if (/^一、/.test(t)) phase = 'subtitle-list';
+        else if (/^二、/.test(t)) phase = 'body';
+        else if (/^三、/.test(t)){ flush(); phase = 'key'; }
+        continue;
+      }
+      continue;
+    }
+
+    if (phase === 'subtitle-list'){
+      if (/^二、/.test(t)){ phase = 'body'; continue; }
+      continue; // 小标题清单跳过
+    }
+
+    if (phase === 'body'){
+      if (/^三、/.test(t)){ flush(); phase = 'key'; continue; }
+
+      const pm = t.match(/^【第\s*(\d+)\s*段(?:\s*[，,]\s*属于\s*([^】]+?))?\s*】$/);
+      if (pm){
+        flush();
+        cur = { type:'para', linkedPara: parseInt(pm[1],10)-1,
+          trait: (pm[2]||'').trim(), fields:{}, blocked:true };
+        continue;
+      }
+
+      if (/小标题完整\s*Summary/i.test(t)){
+        flush();
+        cur = { type:'title-summary', titleName:'', coveredParas:[], fullText:'', rawLines:[], blocked:true };
+        continue;
+      }
+
+      if (cur && cur.type === 'para'){
+        const fm = line.match(/^\s*[-•]\s*([^：:]+)[：:]\s*(.*)$/);
+        if (fm){
+          const key = mapFieldName(fm[1].trim());
+          if (key) cur.fields[key] = fm[2].trim();
+        }
+      } else if (cur && cur.type === 'title-summary'){
+        cur.rawLines.push(line);
+      }
+      continue;
+    }
+
+    if (phase === 'key'){
+      if (/核心主旨句|核心句子/.test(t)){ keySub = 'sentence'; continue; }
+      if (/高频关键词/.test(t)){ keySub = 'word'; continue; }
+      if (keySub === 'sentence'){
+        const m = t.match(/^\d+\s*[.、]\s*(.+)$/);
+        if (m) result.keySentences.push({ text: m[1].trim(), blocked: true });
+      } else if (keySub === 'word'){
+        t.replace(/^[-•]\s*/, '').split(/[、，,；;]/).map(w=>w.trim()).filter(Boolean)
+          .forEach(w => result.keyWords.push({ text: w, blocked: true }));
+      } else {
+        // 无子标题的兼容处理
+        if (/^\d+\s*[.、]/.test(t)){
+          const m = t.match(/^\d+\s*[.、]\s*(.+)$/);
+          if (m) result.keySentences.push({ text: m[1].trim(), blocked: true });
+        } else if (/[、，]/.test(t) && !/[.?!]/.test(t)){
+          t.split(/[、，]/).map(w=>w.trim()).filter(Boolean)
+            .forEach(w => result.keyWords.push({ text: w, blocked: true }));
+        } else {
+          result.keySentences.push({ text: t, blocked: true });
+        }
+      }
+    }
+  }
+  flush();
+  return result;
+}
+
+// ========== 状态 ==========
+function defaultState(){
+  return {
+    lessons: Array.from({length: LESSON_COUNT}, (_,i) => ({
+      title:'', subtitle:'', rawBody:'', rawNotes:'',
+      paragraphs:[], notes:[], keySentences:[], keyWords:[]
+    })),
+    current: 0,
+    mode: 'show', // show | notes | all
+    edit: false
+  };
+}
+
+let state;
+function load(){
+  const base = defaultState();
+  try{
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return base;
+    const data = JSON.parse(raw);
+    if (Array.isArray(data.lessons)){
+      data.lessons.forEach((l,i) => {
+        if (base.lessons[i] && l){
+          Object.assign(base.lessons[i], {
+            title: l.title ?? '', subtitle: l.subtitle ?? '',
+            rawBody: l.rawBody ?? '', rawNotes: l.rawNotes ?? '',
+            paragraphs: Array.isArray(l.paragraphs) ? l.paragraphs : [],
+            notes: Array.isArray(l.notes) ? l.notes : [],
+            keySentences: Array.isArray(l.keySentences) ? l.keySentences : [],
+            keyWords: Array.isArray(l.keyWords) ? l.keyWords : []
+          });
+        }
+      });
+    }
+    base.current = Math.min(data.current ?? 0, LESSON_COUNT - 1);
+    base.mode = ['show','notes','all'].includes(data.mode) ? data.mode : 'show';
+  }catch(e){ console.warn('读取失败', e); }
+  return base;
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify({
+    lessons: state.lessons, current: state.current, mode: state.mode
+  })); } catch(e){ console.warn('保存失败，请导出备份', e); }
+}
+
+// ========== 遮挡控制 ==========
+function isHidden(type, blocked){
+  if (!blocked) return false;
+  if (state.mode === 'all') return true;
+  if (state.mode === 'notes' && type !== 'translation') return true;
+  return false;
+}
+function makeEyeBtn(obj, key){
+  const b = document.createElement('button');
+  b.className = 'eye-btn' + (obj[key] ? '' : ' fixed');
+  b.textContent = obj[key] ? '👁' : '🔒';
+  b.title = obj[key] ? '点一下固定显示（不参与一键隐藏）' : '点一下恢复参与一键隐藏';
+  b.onclick = (e) => { e.stopPropagation(); obj[key] = !obj[key]; save(); render(); };
+  return b;
+}
+
+// ========== 渲染 ==========
+function render(){
+  document.body.classList.remove('hide-notes','hide-all');
+  hideNotesBtn.classList.toggle('active', state.mode === 'notes');
+  hideAllBtn.classList.toggle('active', state.mode === 'all');
+  hideNotesBtn.textContent = state.mode === 'notes' ? '显示解读' : '隐藏解读';
+  hideAllBtn.textContent = state.mode === 'all' ? '显示全部' : '隐藏全部';
+  editBtn.textContent = state.edit ? '完成编辑' : '编辑内容';
+  editBtn.classList.toggle('primary', !state.edit);
+
+  nav.innerHTML = '';
+  state.lessons.forEach((l,i) => {
+    const b = document.createElement('button');
+    b.textContent = i + 1;
+    b.title = l.title || `Lesson ${i+1}`;
+    if (i === state.current) b.classList.add('active');
+    b.onclick = () => { state.current = i; save(); render(); };
+    nav.appendChild(b);
+  });
+
+  state.edit ? renderEditor() : renderReader();
+}
+
+function renderReader(){
+  const l = state.lessons[state.current];
+  const total = l.paragraphs.length + l.notes.length + l.keySentences.length + l.keyWords.length;
+  if (!total){
+    app.innerHTML = '<div class="empty">点右上角「编辑内容」，粘贴文档1 和文档2。</div>';
+    return;
+  }
+  const frag = document.createDocumentFragment();
+
+  const h = document.createElement('h1');
+  h.className = 'lesson-title';
+  h.textContent = l.title || `Lesson ${state.current+1}`;
+  frag.appendChild(h);
+
+  if (l.subtitle){
+    const s = document.createElement('div');
+    s.className = 'lesson-sub';
+    s.textContent = l.subtitle;
+    frag.appendChild(s);
+  }
+
+  // 按起始段分组 summary
+  const sumMap = {};
+  l.notes.filter(n => n.type === 'title-summary').forEach(n => {
+    if (n.coveredParas.length){
+      const k = n.coveredParas[0];
+      (sumMap[k] = sumMap[k] || []).push(n);
+    }
+  });
+
+  l.paragraphs.forEach((p, i) => {
+    // 小标题 Summary（放在它覆盖的第一段之前）
+    if (sumMap[i]) sumMap[i].forEach(n => frag.appendChild(renderSummary(n)));
+
+    // 英文正文
+    if (p.en){
+      const el = document.createElement('p');
+      el.className = 'en-block';
+      const num = document.createElement('span');
+      num.className = 'para-num';
+      num.textContent = (i+1) + '.';
+      el.appendChild(num);
+      el.appendChild(document.createTextNode(p.en));
+      frag.appendChild(el);
+    }
+    // 中文翻译
+    if (p.zh){
+      const el = document.createElement('div');
+      el.className = 'zh-block';
+      if (isHidden('translation', p.zhBlocked)) el.classList.add('hidden');
+      el.appendChild(makeEyeBtn(p, 'zhBlocked'));
+      el.appendChild(document.createTextNode(p.zh));
+      frag.appendChild(el);
+    }
+    // 段落解读
+    l.notes.filter(n => n.type === 'para' && n.linkedPara === i)
+      .forEach(n => frag.appendChild(renderParaNote(n, i)));
+  });
+
+  // 未关联的段落解读（段号超范围）
+  const orphans = l.notes.filter(n => n.type === 'para' &&
+    (n.linkedPara < 0 || n.linkedPara >= l.paragraphs.length));
+  if (orphans.length){
+    const t = document.createElement('h2');
+    t.className = 'section-title';
+    t.textContent = '未关联的段落解读';
+    frag.appendChild(t);
+    orphans.forEach(n => frag.appendChild(renderParaNote(n, n.linkedPara)));
+  }
+
+  // 必背词句
+  if (l.keySentences.length || l.keyWords.length){
+    const t = document.createElement('h2');
+    t.className = 'section-title';
+    t.textContent = '必背词句';
+    frag.appendChild(t);
+
+    if (l.keySentences.length){
+      const st = document.createElement('h3');
+      st.className = 'sub-title';
+      st.textContent = `核心主旨句（${l.keySentences.length}）`;
+      frag.appendChild(st);
+      l.keySentences.forEach((s, i) => {
+        const el = document.createElement('div');
+        el.className = 'key-item';
+        if (isHidden('key', s.blocked)) el.classList.add('hidden');
+        el.appendChild(makeEyeBtn(s, 'blocked'));
+        const c = document.createElement('div');
+        c.className = 'content';
+        c.textContent = `${i+1}. ${s.text}`;
+        el.appendChild(c);
+        frag.appendChild(el);
+      });
+    }
+
+    if (l.keyWords.length){
+      const st = document.createElement('h3');
+      st.className = 'sub-title';
+      st.textContent = `高频关键词（${l.keyWords.length}）`;
+      frag.appendChild(st);
+      const cloud = document.createElement('div');
+      cloud.className = 'keyword-cloud';
+      l.keyWords.forEach(w => {
+        const chip = document.createElement('span');
+        chip.className = 'keyword-chip';
+        if (isHidden('key', w.blocked)) chip.classList.add('hidden');
+        chip.appendChild(makeEyeBtn(w, 'blocked'));
+        chip.appendChild(document.createTextNode(w.text));
+        cloud.appendChild(chip);
+      });
+      frag.appendChild(cloud);
+    }
+  }
+
+  app.innerHTML = '';
+  app.appendChild(frag);
+}
+
+function renderParaNote(n, paraIdx){
+  const el = document.createElement('div');
+  el.className = 'card para-note';
+  if (isHidden('notes', n.blocked)) el.classList.add('hidden');
+
+  const header = document.createElement('div');
+  header.className = 'card-header';
+  header.appendChild(makeEyeBtn(n, 'blocked'));
+  const lab = document.createElement('span');
+  lab.className = 'card-label';
+  lab.textContent = `第 ${paraIdx + 1} 段解读${n.trait ? ' · ' + n.trait : ''}`;
+  header.appendChild(lab);
+  el.appendChild(header);
+
+  const fields = [
+    ['段落功能', n.fields.function, ''],
+    ['中文主旨', n.fields.mainIdea, ''],
+    ['必背关键词', n.fields.keyWords, ''],
+    ['英文骨架句', n.fields.skeleton, 'skel'],
+    ['必删内容', n.fields.skipContent, 'dim'],
+    ['考场扩写提示', n.fields.expandHint, 'dim'],
+  ];
+  fields.forEach(([name, val, cls]) => {
+    if (!val) return;
+    const row = document.createElement('div');
+    row.className = 'field-row' + (cls ? ' ' + cls : '');
+    const nm = document.createElement('span');
+    nm.className = 'field-name';
+    nm.textContent = name + '：';
+    const vl = document.createElement('span');
+    vl.className = 'field-value';
+    vl.textContent = val;
+    row.append(nm, vl);
+    el.appendChild(row);
+  });
+  return el;
+}
+
+function renderSummary(n){
+  const el = document.createElement('div');
+  el.className = 'card summary';
+  if (isHidden('notes', n.blocked)) el.classList.add('hidden');
+
+  const header = document.createElement('div');
+  header.className = 'card-header';
+  header.appendChild(makeEyeBtn(n, 'blocked'));
+  const lab = document.createElement('span');
+  lab.className = 'card-label';
+  const range = n.coveredParas.length
+    ? `（覆盖第 ${n.coveredParas[0]+1}-${n.coveredParas[n.coveredParas.length-1]+1} 段）`
+    : '';
+  lab.textContent = `小标题 Summary · ${n.titleName || ''} ${range}`;
+  header.appendChild(lab);
+  el.appendChild(header);
+
+  if (n.fullText){
+    const body = document.createElement('div');
+    body.className = 'field-value';
+    body.textContent = n.fullText;
+    el.appendChild(body);
+  }
+  return el;
+}
+
+// ========== 编辑模式 ==========
+function renderEditor(){
+  const l = state.lessons[state.current];
+  app.innerHTML = '';
+  const wrap = document.createElement('div');
+  wrap.className = 'editor';
+
+  const row = document.createElement('div');
+  row.className = 'row';
+
+  const tWrap = document.createElement('div');
+  const tl = document.createElement('label'); tl.textContent = '篇目标题';
+  const ti = document.createElement('input'); ti.value = l.title;
+  ti.oninput = () => { l.title = ti.value; save(); };
+  tWrap.append(tl, ti);
+
+  const sWrap = document.createElement('div');
+  const sl = document.createElement('label'); sl.textContent = '副标题 / 作者来源（可空）';
+  const si = document.createElement('input'); si.value = l.subtitle;
+  si.oninput = () => { l.subtitle = si.value; save(); };
+  sWrap.append(sl, si);
+
+  row.append(tWrap, sWrap);
+  wrap.appendChild(row);
+
+  const bLabel = document.createElement('label');
+  bLabel.textContent = '文档1：正文 + 翻译（一段英文紧跟一段中文，用空行分隔）';
+  const bArea = document.createElement('textarea');
+  bArea.value = l.rawBody;
+  bArea.oninput = () => { l.rawBody = bArea.value; save(); };
+
+  const nLabel = document.createElement('label');
+  nLabel.textContent = '文档2：段落解读 / 小标题 Summary / 必背词句（原格式粘贴即可）';
+  const nArea = document.createElement('textarea');
+  nArea.value = l.rawNotes;
+  nArea.style.minHeight = '320px';
+  nArea.oninput = () => { l.rawNotes = nArea.value; save(); };
+
+  const hint = document.createElement('div');
+  hint.className = 'hint';
+  hint.textContent = '点「解析并保存」后：文档2 的【第N段】会自动关联到正文第 N 段；【小标题完整Summary】会自动找「覆盖段号」插入对应位置；「三、全篇必背词句」里的句子和关键词会自动提取。';
+
+  const status = document.createElement('div');
+  status.className = 'status';
+  const prevP = l.paragraphs.length;
+  const prevMax = l.notes.filter(n=>n.type==='para').reduce((m,n)=>Math.max(m,n.linkedPara+1),0);
+  status.textContent = `当前：正文 ${prevP} 段 · 文档2 最大段号 ${prevMax}` + (prevP && prevMax && prevP !== prevMax ? ' ⚠ 段号可能不一致' : '');
+  if (prevP && prevMax && prevP !== prevMax) status.classList.add('warn');
+
+  const parseBtn = document.createElement('button');
+  parseBtn.className = 'btn primary';
+  parseBtn.style.alignSelf = 'flex-start';
+  parseBtn.textContent = '解析并保存';
+  parseBtn.onclick = () => {
+    if ((l.paragraphs.length || l.notes.length) && !confirm('重新解析会覆盖本篇已有结构，确定吗？')) return;
+    l.paragraphs = parseDoc1(l.rawBody);
+    const d2 = parseDoc2(l.rawNotes);
+    l.notes = d2.notes;
+    l.keySentences = d2.keySentences;
+    l.keyWords = d2.keyWords;
+    if (!l.title && d2.title) l.title = d2.title;
+    if (!l.subtitle && d2.subtitle) l.subtitle = d2.subtitle;
+    save();
+    state.edit = false;
+    render();
+  };
+
+  wrap.append(bLabel, bArea, nLabel, nArea, status, hint, parseBtn);
+  app.appendChild(wrap);
+}
+
+// ========== 事件 ==========
+hideNotesBtn.onclick = () => { state.mode = state.mode === 'notes' ? 'show' : 'notes'; save(); render(); };
+hideAllBtn.onclick = () => { state.mode = state.mode === 'all' ? 'show' : 'all'; save(); render(); };
+editBtn.onclick = () => { state.edit = !state.edit; render(); };
+
+document.getElementById('exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify({
+    lessons: state.lessons, current: state.current, mode: state.mode
+  }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '课文与解读备份.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
+document.getElementById('importFile').onchange = (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const data = JSON.parse(r.result);
+      if (!Array.isArray(data.lessons)) throw new Error('格式不对');
+      const base = defaultState();
+      data.lessons.forEach((l, i) => {
+        if (base.lessons[i] && l) Object.assign(base.lessons[i], l);
+      });
+      base.current = Math.min(data.current ?? 0, LESSON_COUNT - 1);
+      base.mode = ['show','notes','all'].includes(data.mode) ? data.mode : 'show';
+      state = base;
+      state.edit = false;
+      save(); render();
+      alert('导入成功');
+    }catch(err){ alert('导入失败：' + err.message); }
+  };
+  r.readAsText(f);
+  e.target.value = '';
+};
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('input,textarea,select')) return;
+  if (e.key === 'h' || e.key === 'H') hideNotesBtn.click();
+  if (e.key === 'a' || e.key === 'A') hideAllBtn.click();
+});
+
+state = load();
+render();
+</script>
+</body>
+</html>
